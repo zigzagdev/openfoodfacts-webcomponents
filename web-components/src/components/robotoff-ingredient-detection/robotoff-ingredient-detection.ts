@@ -200,7 +200,17 @@ export class RobotoffIngredientDetection extends DisplayProductLinkMixin(
     const { insightId, value, data } = event.detail
 
     this.showLoading(value)
-    await robotoff.annotateIngredientDetection(insightId, value, data)
+    try {
+      await robotoff.annotateIngredientDetection(insightId, value, data)
+    } catch (error) {
+      console.error("Failed to submit annotation:", error)
+      await this.hideLoading()
+      this.dispatchIngredientDetectionStateEvent({
+        state: EventState.ERROR,
+        insightId,
+      })
+      return
+    }
     await this.hideLoading()
     this.dispatchIngredientDetectionStateEvent({
       state: EventState.ANNOTATED,

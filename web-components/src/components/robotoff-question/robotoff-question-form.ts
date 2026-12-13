@@ -92,7 +92,14 @@ export class RobotoffQuestionForm extends SignalWatcher(
 
   private _annotateProduct = async (event: Event, value: AnnotationAnswer) => {
     this.showLoading(value)
-    await answerQuestion(this.question?.insight_id as string, value)
+    try {
+      await answerQuestion(this.question?.insight_id as string, value)
+    } catch (error) {
+      // Stay on this question so the user can answer again.
+      console.error("Failed to submit answer:", error)
+      this.hideLoading()
+      return
+    }
 
     this.hideLoading()
     this.emitEventClick(event, value)

@@ -226,26 +226,43 @@ export class RobotoffNutrientExtraction extends DisplayProductLinkMixin(
    * @returns {Promise<void>}
    */
   async onSubmit(event: CustomEvent<InsightAnnotationAnswer>) {
-    this.showLoading(AnnotationAnswer.ACCEPT_AND_ADD_DATA)
-    await annotateNutrientsWithData(event.detail)
-    await this.afterInsightAnnotation()
+    await this.annotate(AnnotationAnswer.ACCEPT_AND_ADD_DATA, () =>
+      annotateNutrientsWithData(event.detail)
+    )
   }
 
   /**
    * Refuse the current insight
    */
   async onRefuse() {
-    this.showLoading(AnnotationAnswer.REFUSE)
-    await annotateNutrientWithoutData(this.currentInsightId, AnnotationAnswer.REFUSE)
-    await this.afterInsightAnnotation()
+    await this.annotate(AnnotationAnswer.REFUSE, () =>
+      annotateNutrientWithoutData(this.currentInsightId, AnnotationAnswer.REFUSE)
+    )
   }
 
   /**
    * Skip the current insight
    */
   async onSkip() {
-    this.showLoading(AnnotationAnswer.SKIP)
-    await annotateNutrientWithoutData(this.currentInsightId, AnnotationAnswer.SKIP)
+    await this.annotate(AnnotationAnswer.SKIP, () =>
+      annotateNutrientWithoutData(this.currentInsightId, AnnotationAnswer.SKIP)
+    )
+  }
+
+  /**
+   * Send an annotation while showing the loading state.
+   * On failure, stop loading, emit an error event and stay on the current insight.
+   */
+  private async annotate(answer: AnnotationAnswer, send: () => Promise<unknown>) {
+    this.showLoading(answer)
+    try {
+      await send()
+    } catch (error) {
+      console.error("Failed to submit annotation:", error)
+      await this.hideLoading()
+      this.emitNutrientEvent(EventState.ERROR)
+      return
+    }
     await this.afterInsightAnnotation()
   }
   renderHeader(insight: NutrientsInsight) {
