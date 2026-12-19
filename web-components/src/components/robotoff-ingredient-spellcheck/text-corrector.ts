@@ -26,7 +26,7 @@ import { Breakpoints } from "../../utils/breakpoints"
 
 import "../shared/loading-button"
 import "../shared/text-corrector-highlight"
-import { triggerSubmit } from "../../utils"
+import { isNullOrUndefined, triggerSubmit } from "../../utils"
 import { TextDiffMixin } from "../../mixins/text-diff-mixin"
 
 // key is the index of the change in the groupedChanges array
@@ -338,8 +338,8 @@ export class TextCorrector extends TextDiffMixin(LitElement) {
     requestAnimationFrame(() => {
       const button = this.shadowRoot!.querySelector(
         `[data-id^="${this.getAcceptSuggestionButtonDataId(0)}"]`
-      ) as HTMLButtonElement
-      button.focus()
+      ) as HTMLButtonElement | null
+      button?.focus()
     })
   }
 
@@ -969,6 +969,14 @@ export class TextCorrector extends TextDiffMixin(LitElement) {
    */
   private handleKeyboardShortcut = (event: KeyboardEvent) => {
     if (!this.enableKeyboardMode || this.isEditMode) {
+      return
+    }
+    // Leave browser and OS shortcuts (Ctrl+F, Cmd+S, ...) alone.
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return
+    }
+    // Do not send a second answer while one is being sent.
+    if (!isNullOrUndefined(this.loading)) {
       return
     }
     switch (event.key) {
